@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: fanpulse
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY        # free LLM key from console.groq.com (recommended)
+        sync: false
+      - key: GEMINI_API_KEY      # or a free key from aistudio.google.com
+        sync: false
+      - key: ANTHROPIC_API_KEY   # optional alternative
+        sync: false
+      - key: OPENAI_API_KEY      # optional alternative
+        sync: false
