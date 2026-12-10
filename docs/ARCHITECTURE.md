@@ -1,4 +1,4 @@
-# Architecture and scaling
+# Architecture and scaling (v3: insights are also keyed by language and fan side)
 
 ```
  Browser (React + TS)                         FastAPI                       SQLite (demo) / Postgres (prod)

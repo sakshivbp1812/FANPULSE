@@ -5,7 +5,7 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
-      - key: GROQ_API_KEY        # free LLM key from console.groq.com (recommended)
+      - key: GROQ_API_KEY     # free LLM key from console.groq.com (recommended)
         sync: false
       - key: GEMINI_API_KEY      # or a free key from aistudio.google.com
         sync: false

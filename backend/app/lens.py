@@ -1,5 +1,6 @@
 """Live Lens: turns a key delivery into a grounded, fan-friendly insight."""
 from .engine import state_delta
+from . import i18n
 from .llm import polish
 from .model import Match
 
@@ -31,7 +32,46 @@ def fact_lines(m: Match, i: int) -> list:
     return lines
 
 
-def draft(m: Match, i: int, lens: str) -> str:
+def side_line(m: Match, d: dict, lang: str, side: str) -> str:
+    """Fan perspective: is this moment good or bad news for the side the fan supports?"""
+    if side not in ("batting", "bowling"):
+        return ""
+    team = m.meta["batting"] if side == "batting" else m.meta["bowling"]
+    good = (d["wicket"] and side == "bowling") or (not d["wicket"] and side == "batting")
+    return i18n.T.get(lang, i18n.T["en"])["good" if good else "bad"].format(team=team)
+
+
+def draft_local(m: Match, i: int, lens: str, lang: str) -> str:
+    f = facts_for(m, i)
+    d, b, a, x, v = f["d"], f["before"], f["after"], f["delta"], m.venue
+    t, nb = i18n.T[lang], (f["next"]["batter"] if f["next"] else None)
+    h = i18n.how(lang, d["how"])
+    if d["wicket"]:
+        core = t["wicket"].format(batter=d["batter"], how=h, bowler=d["bowler"], w=a.wickets, need=a.runs_needed,
+                                  balls=a.balls_remaining, rrr=f"{a.required_rate:.2f}")
+    else:
+        core = t["boundary"].format(batter=d["batter"], bowler=d["bowler"], kind=i18n.kind(lang, d["kind"]), need=a.runs_needed,
+                                    balls=a.balls_remaining, rb=f"{b.required_rate:.2f}", ra=f"{a.required_rate:.2f}")
+    if d["region"] == "s":
+        core += t["sq"].format(m=v["square_m"])
+    if d["region"] == "t":
+        core += t["st"].format(m=v["straight_m"])
+    if lens == "tactical":
+        return core + t["tac"].format(p0=x["pressure_before"], p1=x["pressure_after"], bowler=d["bowler"],
+                                      r=f["bowler"]["runs"], w=f["bowler"]["wickets"], b=f["bowler"]["balls"])
+    if lens == "fantasy":
+        who = t["fan_w"].format(nb=nb, batter=d["batter"], runs=f["batter"]["runs"]) if d["wicket"] and nb else \
+            t["fan_b"].format(batter=d["batter"], runs=f["batter"]["runs"], balls=f["batter"]["balls"])
+        return core + who + t["fan_n"]
+    return core + (t["why_w"] if d["wicket"] else t["why_6"] if d["runs"] == 6 else t["why_4"])
+
+
+def draft(m: Match, i: int, lens: str, lang: str = "en", side: str = "neutral") -> str:
+    base = draft_en(m, i, lens) if lang == "en" else draft_local(m, i, lens, lang)
+    return base + side_line(m, m.deliveries[i - 1], lang, side)
+
+
+def draft_en(m: Match, i: int, lens: str) -> str:
     f = facts_for(m, i)
     d, b, a, x, v = f["d"], f["before"], f["after"], f["delta"], m.venue
     if d["kind"] == "WICKET":
@@ -57,18 +97,23 @@ def draft(m: Match, i: int, lens: str) -> str:
     return core + " " + why
 
 
-def insight(m: Match, i: int, lens: str) -> dict:
+def insight(m: Match, i: int, lens: str, lang: str = "en", side: str = "neutral", use_cache: bool = True) -> dict:
     lens = lens if lens in LENSES else "casual"
-    text, src = polish(f"{m.meta['id']}:{i}:{lens}", draft(m, i, lens), fact_lines(m, i), lens)
-    return {"ball": m.label(m.deliveries[i - 1]), "idx": i, "text": text, "source": src,
+    lang = lang if lang in i18n.LANGS else "en"
+    side = side if side in ("batting", "bowling") else "neutral"
+    team = {"batting": m.meta["batting"], "bowling": m.meta["bowling"]}.get(side)
+    extra = f"The fan supports {team}: keep the emotional tone right for them." if team else ""
+    text, src = polish(f"{m.meta['id']}:{i}:{lens}:{lang}:{side}", draft(m, i, lens, lang, side), fact_lines(m, i), lens,
+                       lang=lang, extra=extra, use_cache=use_cache)
+    return {"ball": m.label(m.deliveries[i - 1]), "idx": i, "text": text, "source": src, "lang": lang,
             "kind": m.deliveries[i - 1]["kind"], "facts": fact_lines(m, i)}
 
 
-def at_time(m: Match, t: float, lens: str) -> dict:
+def at_time(m: Match, t: float, lens: str, lang: str = "en", side: str = "neutral") -> dict:
     i = m.ball_at(t)
     if i == 0:
         return {"triggerAlert": False}
     d = m.deliveries[i - 1]
     if not d["key"] or t - d["video_ts"] > WINDOW_S:
         return {"triggerAlert": False, "ball_idx": i}
-    return {"triggerAlert": True, "ball_idx": i, **insight(m, i, lens)}
+    return {"triggerAlert": True, "ball_idx": i, **insight(m, i, lens, lang, side)}

@@ -1,4 +1,6 @@
-# FANPULSE 2.0 - setup, LLM, GitHub, Render (follow in order)
+# FANPULSE - setup, LLM, GitHub, Render (follow in order)
+
+> To upgrade an existing FANPULSE 2.0 deployment in place (same GitHub repo, same Render link), follow [UPGRADE_FROM_PREVIOUS.md](UPGRADE_FROM_PREVIOUS.md).
 
 ## 0. Install once
 - Python 3.10+ (python.org; on Windows tick "Add Python to PATH")
@@ -26,7 +28,7 @@ npm run dev
 ```
 Open http://localhost:5173 (the dev server forwards /api to port 8000, so nothing else to connect).
 
-Run the tests: `cd backend && python -m pytest -q` (14 should pass).
+Run the tests: `cd backend && python -m pytest -q` (57 should pass).
 
 ## 2. Turn the LLM on (free)
 1. Groq: console.groq.com -> API Keys -> Create key. (Or Gemini: aistudio.google.com/apikey.)
@@ -37,6 +39,12 @@ Run the tests: `cd backend && python -m pytest -q` (14 should pass).
 3. Reload the app. The sidebar chip changes to **AI on: groq**. /health shows `"ai_provider":"groq"`.
 4. Play the replay: the Live Lens source line now says "AI (groq), verified against facts".
 Never paste the key into code, GitHub, screenshots or the form.
+
+## 2b. Protect the operations pages (recommended before sharing a public link)
+Set `ADMIN_TOKEN` to a long random value (on your laptop in the same terminal as the key, on Render under Environment). Then Operations, AI traces and the AI quality evaluations ask for the token under Settings > Admin access. Fan-facing pages never need it.
+
+## 2c. Install on a phone (optional)
+The app is a progressive web app (manifest, icons and a small service worker that never touches the API). Open the live link on your phone and choose Add to Home Screen. It only works over HTTPS, which Render provides.
 
 ## 3. Push to GitHub
 1. github.com -> New repository -> name `fanpulse` -> Public -> Create (do not add a README).
@@ -64,7 +72,14 @@ git push -u origin main
 ## 5. Final check before the Google Form
 - [ ] URL opens in a private/incognito window and on your phone
 - [ ] Chip says AI on; a Live Lens card shows "AI (...)" as its source
-- [ ] All seven pages work: Match room, Impact replay, What-if lab, Ask, Stats centre, Fantasy pulse, Settings
+- [ ] All pages work: Match room, Impact replay, What-if lab, Ask, Stats centre, Fantasy pulse, AI quality, Control room, Settings
+- [ ] Copilot drawer: ask 'Explain Umpire's Call' (shows a cited passage); with a key set the Copilot button shows a green dot and the answer shows tool steps
+- [ ] Command palette: Ctrl or Cmd + K, type 'hindi'
+- [ ] Catch me up: briefing shows, Hinglish/Hindi switch works, Share and the link /?catchup=22 open on your phone
+- [ ] Control room: Replay messy vendor feed shows Reconciled
+- [ ] Support copilot: pick Ball 14.5 correction, ask the sample tickets, run the evaluation (expect 0 false resolutions)
+- [ ] Language switch (Hinglish, Hindi) and I support change the Live Lens text
+- [ ] AI quality: both runs complete (about 15 seconds each with the LLM on)
 - [ ] Link document has the real URLs (no yellow placeholders)
 - [ ] Open the URL again a few minutes before submitting (free instances sleep)
 

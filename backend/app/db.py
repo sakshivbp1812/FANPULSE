@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY, title TEXT, batting TEXT
 CREATE TABLE IF NOT EXISTS deliveries(match_id TEXT, idx INT, over INT, ball INT, bowler TEXT, batter TEXT, runs INT,
   wicket INT, how TEXT, kind TEXT, region TEXT, video_ts INT, key INT, PRIMARY KEY(match_id, idx));
 CREATE TABLE IF NOT EXISTS insight_cache(k TEXT PRIMARY KEY, text TEXT);
+CREATE TABLE IF NOT EXISTS ai_traces(id INTEGER PRIMARY KEY AUTOINCREMENT, ts DATETIME DEFAULT CURRENT_TIMESTAMP, match_id TEXT, question TEXT, mode TEXT,
+  provider TEXT, prompt_version TEXT, status TEXT, reason TEXT, steps TEXT, total_ms INT, llm_calls INT);
 CREATE TABLE IF NOT EXISTS ask_log(id INTEGER PRIMARY KEY AUTOINCREMENT, match_id TEXT, question TEXT, lens TEXT,
   source TEXT, tools TEXT, ts DATETIME DEFAULT CURRENT_TIMESTAMP);
 """

@@ -50,7 +50,7 @@ def test_agent_guardrails(client):
     prob = client.post(f"/api/matches/{M}/ask", json={"question": "What is their win probability?", "ball": 5}).json()
     assert "honesty_check" in prob["tools"]
     rule = client.post(f"/api/matches/{M}/ask", json={"question": "Explain Umpire's Call"}).json()
-    assert "rules_glossary" in rule["tools"] and "clipping" in rule["answer"]
+    assert "rules_search" in rule["tools"] and rule["citations"][0]["id"] == "R-umpires-call" and "clipping" in rule["answer"]
 
 
 def test_stats_are_consistent_with_the_engine(client):

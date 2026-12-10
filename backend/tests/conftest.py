@@ -10,5 +10,8 @@ def client(tmp_path, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     model.load.cache_clear()
     data.seed()
-    from app.main import app
+    from app import main
+    main._hits.clear()
+    main._eval_hits.clear()
+    app = main.app
     return TestClient(app)

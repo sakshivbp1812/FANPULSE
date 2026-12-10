@@ -1,40 +1,60 @@
-# FANPULSE 2.0 - the AI-native cricket companion
+# FANPULSE 2.0 - joined the match late? Get caught up in 30 seconds
 
-![FANPULSE dashboard](docs/screenshot-dashboard.png)
+![FANPULSE 2.0, Catch me up](docs/screenshot-home.png)
 
-**Full setup, LLM, GitHub and Render steps: [docs/SETUP_AND_DEPLOY.md](docs/SETUP_AND_DEPLOY.md)**
+**FANPULSE** is an AI cricket companion built around one idea: the fan who opens the app mid-match needs to know where the chase stands, what they missed and what to watch next. It ranks what changed since they last looked and explains it in English, Hinglish or Hindi in about 30 seconds. Every number is computed by code; AI only helps with wording and answers, behind verification.
 
-One product, four connected experiences, all driven by one event-sourced match timeline:
+## Built for phones first
+Most fantasy fans are on a phone, so the experience is designed like an app:
+- **Catch me up as a story:** swipe or tap through where we are, each moment you missed (with before and after numbers), what to watch next, your players, and a one-paragraph summary. Hold to pause; it works with arrow keys too.
+- **Bottom tab bar, one-thumb bottom sheets** for preferences and the More menu, a compact live timeline above the tabs, and a quiet red dot on Match when a new key moment arrives.
+- **Follow up to five players:** their live line and impact score appear in My players and in your story.
+- **Install it:** it is a progressive web app. On a phone, open the link and choose Add to Home Screen; it then opens full-screen with its own icon.
+- Dark and light themes, vibration on key moments (where the browser supports it), voice commentary and voice input.
 
-1. **Match Intelligence** - score, required rate, a transparent chase-pressure index, ball-by-ball timeline, run-chase chart.
-2. **Cricket Live Lens** - replay with a floating "lower third" that explains each key moment (wickets, fours, sixes) using the match database, in casual, tactical or fantasy-minded language.
-3. **Stats Centre and Fantasy Pulse** - runs by over, batter and bowler tables, venue analysis, and standout players with an illustrative impact score (not official Dream11 points).
-4. **Fan Intelligence Agent** - ask questions, run what-if scenarios, get rule explainers. Every answer lists the tools and facts it used.
+![Mobile story](docs/screenshot-mobile-story.png) ![Mobile moment](docs/screenshot-mobile-moment.png) ![Preferences sheet](docs/screenshot-mobile-preferences.png)
 
-> **Data honesty:** fictional teams, players and venue; simulated replay. No official live scores, video, fantasy points or betting advice. You can attach your own licensed video and sync it with an offset.
+## What is new in this version
+- **New name and a new interface.** Top navigation, a persistent match timeline dock with event lanes (pressure curve, wickets, boundaries, over markers; scrub it with mouse, touch or arrow keys), a command palette (Ctrl or Cmd + K), daylight and floodlight themes, a ground map drawn to scale, and a Copilot drawer.
+- **Deeper AI.**
+  - *Retrieval with citations:* BM25 search over a cricket-rules and how-it-works knowledge base; answers cite their passages.
+  - *Tool-calling agent:* the LLM plans which read-only tools to call (JSON protocol, max 4 steps), and its steps stream live to the screen.
+  - *Verification:* numbers must appear in tool results, citations must be real, banned claims are rejected; otherwise the deterministic router answers and says why.
+  - *Evaluation:* LLM-as-judge faithfulness, retrieval metrics (recall@1 94%, recall@3 100%), red-team suite, 222-briefing sweep.
+  - *Production tooling:* every AI run is traced (per-step latency, outcome codes, prompt version) on the Operations page; an offline agent safety regression suite replays 10 recorded model outputs through the real verifier; optional `ADMIN_TOKEN` protects operations and evaluation pages; security headers including a Content-Security-Policy.
+  Details: [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md).
 
-## Run locally
+![Match, floodlight theme](docs/screenshot-match-dark.png)
+
+## Everything included
+Catch me up (lead feature, shareable mobile card at `/?catchup=22&lang=hinglish`, push payload endpoint) - Live Lens with Hinglish/Hindi and voice - Impact replay - What-if lab - Stats with ground map - Fantasy pulse - Support copilot (points ledger, scorer corrections, resolve-or-escalate, deflection evaluation) - Operations (messy two-vendor feed repaired and reconciled, latency and AI guard metrics) - AI quality.
+Lead feature deep dive: [docs/LEAD_FEATURE_CATCHUP.md](docs/LEAD_FEATURE_CATCHUP.md). Case study and Q&A: [docs/FDE_CASE_STUDY.md](docs/FDE_CASE_STUDY.md).
+
+> **Data honesty:** fictional teams, players and venue; simulated replay. No official live scores, fantasy points or betting advice.
+
+## Run
 ```bash
-# terminal 1
-cd backend && python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt && uvicorn app.main:app --reload --port 8000
-# terminal 2
-cd frontend && npm install && npm run dev        # http://localhost:5173 (proxies /api to :8000)
+cd backend && python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt && GROQ_API_KEY=your-key python -m uvicorn app.main:app --reload --port 8000
+cd frontend && npm install && npm run dev       # http://localhost:5173
 ```
-Tests: `cd backend && pytest -q` (14 tests). Frontend: `cd frontend && npm run build`.
+Tests: `cd backend && python -m pytest -q` (57 tests). Deploy and GitHub steps: [docs/SETUP_AND_DEPLOY.md](docs/SETUP_AND_DEPLOY.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md). Load test: `python scripts/loadtest.py <url>`.
+Stack: React 18, TypeScript, Vite; FastAPI, Pydantic, SQLite; Groq (Llama), Gemini, Anthropic or OpenAI; pytest; Docker, GitHub Actions, Render.
 
-## Deploy (one URL, about 10 minutes)
-1. Push this folder to a new GitHub repo.
-2. Render.com -> New -> Blueprint (or Web Service, runtime Docker) -> pick the repo. `render.yaml` and `Dockerfile` do the rest.
-3. Add a free `GROQ_API_KEY` (console.groq.com) or `GEMINI_API_KEY` (aistudio.google.com) in Render's Environment tab to switch the LLM on (header chip shows "AI on"). Without a key the app falls back to its grounded rules engine. Anthropic and OpenAI keys also work.
-4. Open `https://<your-service>.onrender.com`, check `/health`, play the replay, and put that URL in the form. (Free instances sleep; open it once before submitting.)
+---
+## Earlier notes (still accurate)
+## Design principles
+- **The engine owns every number; AI only explains.** A grounding guard (including Devanagari digits) rejects any model output containing a number that is not in the verified facts, then shows the deterministic explanation.
+- **Event-sourced.** Deliveries are stored ball by ball in SQLite; all state is replayed from them, so every feature agrees.
+- **Measured, not assumed.** `/api/matches/{id}/eval/lens` and `/eval/redteam` run the evaluations; rate-limited to protect the key.
+- **Works without AI.** With no key it falls back to localised rules-engine text; with a free Groq or Gemini key the LLM writes the language.
 
-Railway/Fly work with the same Dockerfile. Docker locally: `docker build -t fanpulse . && docker run -p 8000:8000 fanpulse`.
+## Run
+```bash
+cd backend && python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt && GROQ_API_KEY=your-key python -m uvicorn app.main:app --reload --port 8000
+cd frontend && npm install && npm run dev       # http://localhost:5173
+```
+Tests: `cd backend && python -m pytest -q` (40 tests). Deploy and GitHub steps: [docs/SETUP_AND_DEPLOY.md](docs/SETUP_AND_DEPLOY.md). Demo script: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Operations: [docs/RUNBOOK.md](docs/RUNBOOK.md). FDE rollout thinking: [docs/FDE_ENGAGEMENT.md](docs/FDE_ENGAGEMENT.md). Load test: `python scripts/loadtest.py <url>`.
 
-## Design decisions
-- **The engine owns every number; AI only explains.** LLM output is rejected if it contains any number not present in the verified facts, then the deterministic text is shown.
-- **Event-sourced:** deliveries are stored ball by ball (SQLite); every state is a replay of them, so Live Lens, impact, what-if and the agent can never disagree.
-- **Event-driven overlay:** Live Lens calls the API when the playhead enters a new delivery (not on a timer), and results are cached.
-- **Honest metrics:** the pressure index is a labelled heuristic, not a win probability; the agent says so when asked.
-- **Safe to publish:** per-IP rate limit, input validation, key only on the server, CI on every push.
-See `docs/ARCHITECTURE.md` for scaling to millions of fans and `docs/SUBMISSION.md` for the form answers.
+Stack: React 18, TypeScript, Vite; FastAPI, Pydantic, SQLite; Groq (Llama 3.1) or Gemini; pytest; Docker, GitHub Actions, Render.
